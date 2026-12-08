@@ -1,9 +1,12 @@
 # Importador V1 — JSON nativo del servidor dedicado de Assetto Corsa
 
-**Estado:** primera etapa de carga y previsualización implementada en el backend. **No** confirma
-pilotos, no crea carreras, no escribe todavía en `sesion`, `resultado_sesion` o `vuelta` y **no
-publica** clasificaciones. Estas operaciones requieren la iteración siguiente (mapeo de pilotos,
-revisión humana y confirmación transaccional).
+**Estado (MVP v2):** carga y vista previa, **revisión con asociación de pilotos, confirmación
+transaccional, rechazo y publicación** implementados en backend y frontend (`/admin`).
+
+```text
+PROCESADA (vista previa) ──confirmar──► CONFIRMADA  ──► carrera CARGADA ──publicar──► PUBLICADA
+          └────────────rechazar──────► RECHAZADA
+```
 
 ## Formato elegido y referencia verificable
 
@@ -37,7 +40,7 @@ oficial, ni usarlo para adjudicar puntos.
 
 Se requiere un JWT válido de un `MANAGER` de la liga o un `ADMIN`. Además del control de liga,
 el servicio verifica que la carrera indicada pertenece a esa liga. Antes de probar la API hay
-que disponer de una carrera registrada en la base; el endpoint de alta de carreras aún no existe.
+que disponer de una carrera registrada (`POST /api/ligas/{ligaId}/carreras`) con participantes.
 
 ### Subir un archivo JSON (multipart)
 
@@ -80,7 +83,39 @@ reiniciar el backend.
 - SHA-256 para impedir el mismo archivo dos veces en **la misma carrera** (`409`).
 - El Manager no puede cargar o leer importaciones de otra liga (`403`).
 - No se importan nuevas muestras en carreras publicadas o canceladas (`409`).
-- La carga **no cambia** automáticamente el estado de la carrera a `CARGADA` ni publica resultados.
+- Solo se cargan archivos mientras la carrera está `PROGRAMADA` (`409` en otro caso).
+- La carga **no cambia** el estado de la carrera ni publica: eso ocurre al confirmar y publicar.
+
+### Confirmar (revisión del organizador)
+
+```
+POST /api/ligas/{ligaId}/carreras/{carreraId}/importaciones/{importacionId}/confirmar
+{ "asignaciones": [
+    { "carId": 9, "pilotoId": 12, "posicion": 1, "puntos": 25 },
+    { "carId": 4, "pilotoId": 15, "posicion": 2, "puntos": 18 } ] }
+```
+
+Reglas (cualquier incumplimiento → `400`/`409` y **no se escribe nada**):
+
+- La carrera debe estar `PROGRAMADA`, la importación `PROCESADA` y no puede existir otra `CONFIRMADA`.
+- Cada `CarId` del archivo se asocia con exactamente un piloto **inscripto** en la carrera; sin
+  repetir pilotos ni posiciones. No se asocian identidades por nombre en el backend (el frontend
+  solo sugiere coincidencias exactas para que el organizador las verifique).
+- `posicion` es la oficial (si se omite, el orden del archivo); `puntos` son los oficiales
+  (0 a 9999,99; no hay reglamento fijo en el código).
+- En una transacción: crea la `sesion` (RACE→CARRERA, QUALIFY→CLASIFICACION, PRACTICE→PRACTICA),
+  los `resultado_sesion` y las `vuelta` (sectores ausentes como NULL; vuelta válida si no tuvo
+  cortes), marca la importación `CONFIRMADA` (revisor y fecha) y la carrera `CARGADA`.
+
+### Rechazar
+
+`POST …/importaciones/{importacionId}/rechazar` → `RECHAZADA` (revisor y fecha). No genera resultados.
+
+### Publicar
+
+`POST /api/ligas/{ligaId}/carreras/{carreraId}/publicar` → exige carrera `CARGADA` y exactamente una
+importación `CONFIRMADA`; registra `publicada_en` y `publicada_por`. Desde ese momento los resultados
+aparecen en `/api/public/**`.
 
 ## Migración de bases ya existentes
 
@@ -113,11 +148,10 @@ El repositorio Race Explorer no muestra una licencia en su raíz: se lo utilizó
 de arquitectura y formato**, no se copió su código fuente. Corresponde definir condiciones de
 uso antes de incorporar componentes de terceros.
 
-## Para completar el MVP
+## Pendientes
 
-1. Confirmar los campos contra dos archivos actuales de una liga real, debidamente anonimizados.
-2. Implementar el alta de carrera y participantes y vincular `CarId`/nombre con pilotos ya
-   registrados; no asignar identidades automáticamente por coincidencia de nombres.
-3. Exponer revisión y confirmación transaccional: `sesion`, `resultado_sesion`, `vuelta`.
-4. Rechazar inconsistencias y asegurar que la publicación requiera una importación `CONFIRMADA`.
-5. Mostrar el proceso desde React y ejecutar pruebas integrales con MySQL.
+1. Confirmar los campos contra dos archivos **actuales** de una liga real, anonimizados.
+2. Revertir una importación confirmada antes de publicar (hoy requiere intervención manual).
+3. Varias sesiones por carrera (clasificación + carrera): la base admite una sola importación
+   confirmada por carrera; definir con el equipo si se amplía.
+4. Adaptador para el formato de Race Explorer (segunda modalidad).

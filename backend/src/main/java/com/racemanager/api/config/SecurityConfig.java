@@ -35,7 +35,8 @@ import jakarta.servlet.http.HttpServletResponse;
  *
  * <ul>
  *   <li>Autenticación sin estado con JWT ({@code Authorization: Bearer ...}).</li>
- *   <li>Públicos: {@code GET /api/health} y {@code POST /api/auth/login}.</li>
+ *   <li>Públicos: {@code GET /api/health}, {@code POST /api/auth/login}, {@code GET /api/public/**}
+ *       (solo lectura) y la documentación OpenAPI.</li>
  *   <li>Resto de {@code /api/**}: requiere token; los permisos por rol y por liga
  *       se declaran en cada endpoint con {@code @PreAuthorize}.</li>
  *   <li>Cualquier otra ruta: denegada por defecto.</li>
@@ -60,6 +61,11 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+				// API pública de solo lectura: únicamente GET (no expone datos no publicados).
+				.requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
+				// Documentación OpenAPI / Swagger UI (solo describe la API; no expone datos).
+				.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+					"/swagger-ui/**").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/**").authenticated()
 				.anyRequest().denyAll())

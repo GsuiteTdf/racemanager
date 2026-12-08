@@ -24,6 +24,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	// JWT (firma HMAC-SHA256). jjwt-gson evita depender de Jackson 2 con Spring Boot 4.
+	// OpenAPI / Swagger UI. springdoc 3.0.0 es la versión compilada contra Spring Boot 4.0.0
+	// (línea 3.x = Spring Boot 4; ver tabla de compatibilidad en github.com/springdoc/springdoc-openapi).
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.0'
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
 	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
 	runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
@@ -39,6 +42,14 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+// El esquema y los datos DEMO tienen una única fuente en database/. Se copian al jar para el
+// inicializador opcional (racemanager.db.inicializar). Si la carpeta no está disponible en el
+// contexto de build, simplemente no se copian.
+tasks.named('processResources') {
+	from(file('../database/schema.sql')) { into 'db' }
+	from(file('../database/demo/datos-demo.sql')) { into 'db' }
 }
 
 tasks.named('test') {

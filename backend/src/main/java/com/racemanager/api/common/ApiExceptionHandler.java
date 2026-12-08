@@ -2,7 +2,10 @@ package com.racemanager.api.common;
 
 import java.util.Map;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.FieldError;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import com.racemanager.api.importacion.ArchivoImportacionInvalidoException;
@@ -35,9 +38,31 @@ public class ApiExceptionHandler {
 		return error(HttpStatus.NOT_FOUND, ex.getMessage());
 	}
 
-	@ExceptionHandler({ MethodArgumentNotValidException.class, HttpMessageNotReadableException.class })
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	ResponseEntity<Map<String, String>> datosInvalidos(MethodArgumentNotValidException ex) {
+		FieldError campo = ex.getBindingResult().getFieldError();
+		String detalle = campo == null ? "" : ": " + campo.getField() + " " + campo.getDefaultMessage();
+		return error(HttpStatus.BAD_REQUEST, "Solicitud inválida" + detalle);
+	}
+
+	@ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class })
 	ResponseEntity<Map<String, String>> solicitudInvalida(Exception ex) {
 		return error(HttpStatus.BAD_REQUEST, "Solicitud inválida");
+	}
+
+	@ExceptionHandler(SolicitudInvalidaException.class)
+	ResponseEntity<Map<String, String>> reglaNoCumplida(SolicitudInvalidaException ex) {
+		return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+	}
+
+	@ExceptionHandler(ConflictoException.class)
+	ResponseEntity<Map<String, String>> conflictoDeEstado(ConflictoException ex) {
+		return error(HttpStatus.CONFLICT, ex.getMessage());
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	ResponseEntity<Map<String, String>> integridad(DataIntegrityViolationException ex) {
+		return error(HttpStatus.CONFLICT, "La operación entra en conflicto con datos existentes");
 	}
 
 	@ExceptionHandler(ArchivoImportacionInvalidoException.class)

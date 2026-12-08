@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import axios from 'axios'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../services/api'
 import { borrarSesion, guardarSesion, obtenerSesion, type Sesion } from '../../services/sesion'
 
@@ -11,6 +11,8 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [sesion, setSesion] = useState<Sesion | null>(() => obtenerSesion())
+  const navegar = useNavigate()
+  const destino = (useLocation().state as { desde?: string } | null)?.desde ?? '/admin'
 
   async function iniciarSesion(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -21,6 +23,7 @@ export function LoginPage() {
       guardarSesion(data)
       setSesion(data)
       setPassword('')
+      navegar(destino, { replace: true })
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 401) {
         setError('Email o contraseña incorrectos.')
@@ -47,9 +50,12 @@ export function LoginPage() {
         <p className="text-secondary small">
           {sesion.usuario.email} · {sesion.usuario.roles.join(', ')}
         </p>
-        <button type="button" className="btn btn-outline-light" onClick={cerrarSesion}>
-          Cerrar sesión
-        </button>
+        <div className="d-flex gap-2">
+          <Link className="btn btn-danger" to="/admin">Ir al panel</Link>
+          <button type="button" className="btn btn-outline-light" onClick={cerrarSesion}>
+            Cerrar sesión
+          </button>
+        </div>
       </main>
     )
   }

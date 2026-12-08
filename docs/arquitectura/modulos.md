@@ -1,6 +1,7 @@
 # RaceManager — Arquitectura y Módulos
 
 **Actualizado:** 2da entrega — se agrega el estado de cada módulo.
+**Actualizado:** MVP v2.
 Leyenda: ✅ implementado · 🟡 parcial · ⚪ pendiente · ➖ fuera del MVP
 
 ## Arquitectura general
@@ -60,31 +61,31 @@ Paquete base: `com.racemanager.api`
 
 | Módulo | Paquete | Responsabilidad | Estado |
 |---|---|---|---|
-| Auth | `auth` | Login, emisión y validación de JWT | ✅ login y `/me` · ⚪ alta de usuarios |
+| Auth | `auth` | Login, emisión y validación de JWT | ✅ login y `/me` · ADMIN inicial por variables de entorno |
 | Usuario | `usuario` | Usuarios y roles | 🟡 entidades y repositorios |
-| Liga | `liga` | Ligas, categorías, **aislamiento por liga** (`@ligaAccess`) | 🟡 consulta y control de pertenencia |
-| Equipo | `equipo` | Equipos por liga | ⚪ (precarga mínima en MVP) |
-| Piloto | `piloto` | Pilotos e historial deportivo | ⚪ |
+| Liga | `liga` | Campeonatos, **aislamiento por liga** (`@ligaAccess`) | ✅ alta, consulta y control de pertenencia |
+| Equipo | `equipo` | Equipos por liga | ✅ alta y listado mínimos |
+| Piloto | `piloto` | Pilotos de la liga | ✅ alta y listado |
 | Vehículo | `vehiculo` | Autos del simulador | ➖ |
-| Circuito | `circuito` | Circuitos | ⚪ (catálogo precargado) |
-| Carrera | `carrera` | Calendario y flujo de publicación | ⚪ (esquema listo) |
-| Sesión | `sesion` | Sesiones, resultados y vueltas | ⚪ (a definir con archivos reales) |
-| Importación | `importacion` | Parseo de archivos Assetto Corsa | ⚪ (esquema listo, bloqueado por muestras) |
+| Circuito | `circuito` | Catálogo de circuitos | ✅ alta y listado |
+| Carrera | `carrera` | Calendario, participantes y publicación | ✅ PROGRAMADA → CARGADA → PUBLICADA |
+| Sesión | `sesion` | Sesiones, resultados (con puntos oficiales) y vueltas | ✅ creados al confirmar |
+| Importación | `importacion` | JSON nativo de Assetto Corsa: vista previa, confirmación transaccional, rechazo | ✅ |
+| Público | `publico` | API de solo lectura: campeonatos, fechas, posiciones, pilotos, resultados | ✅ |
+| Servidores | `servidor` | Estado de servidores con proveedor intercambiable | 🟨 falta adaptador al endpoint real |
 | Estadística | `estadistica` | Rendimiento y comparaciones | ➖ salvo historial básico |
-| Common / Config | `common`, `config` | Healthcheck, errores, seguridad | ✅ |
+| Common / Config | `common`, `config` | Healthcheck, errores, seguridad, OpenAPI, inicialización de base y ADMIN inicial | ✅ |
 
 ## Módulos Frontend (`frontend/`)
 
 | Módulo | Carpeta | Responsabilidad | Estado |
 |---|---|---|---|
-| Landing | `src/modules/landing` | Página pública / marca | 🟡 |
-| Auth | `src/modules/auth` | Login | ✅ conectado a la API |
-| Ligas | `src/modules/ligas` | Gestión y consulta de ligas | ⚪ |
-| Equipos | `src/modules/equipos` | Gestión de equipos | ⚪ |
-| Pilotos | `src/modules/pilotos` | Gestión de pilotos | ⚪ |
-| Carreras | `src/modules/carreras` | Calendario, carga y publicación | ⚪ |
-| Estadísticas | `src/modules/estadisticas` | Historial del piloto (MVP) | ⚪ |
-| Services | `src/services` | Cliente Axios con JWT y sesión | ✅ |
+| Layout y componentes | `src/componentes` | Navegación responsive, tablas, calendario, tarjetas de servidor, guardia de sesión | ✅ |
+| Público | `src/paginas/publico` | Inicio, campeonatos, posiciones, calendario, resultados, pilotos, ficha, servidores (30 s) | ✅ |
+| Administración | `src/paginas/admin` | Campeonatos, equipos, pilotos, circuitos, carreras, participantes, importación, revisión y publicación | ✅ |
+| Auth | `src/modules/auth` | Login | ✅ |
+| Services / tipos / utils | `src/services`, `src/tipos`, `src/utils` | Cliente Axios con JWT, contratos de la API, formato y validación de la revisión | ✅ (pruebas Vitest) |
+| Landing (anterior) | `src/modules/landing` | Placeholder original, reemplazado por `paginas/publico/InicioPage` | ➖ sin uso |
 
 ## Base de datos
 

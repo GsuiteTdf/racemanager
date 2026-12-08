@@ -18,6 +18,9 @@ BEGIN
   DECLARE v_liga BIGINT UNSIGNED;
   DECLARE v_circuito BIGINT UNSIGNED;
   DECLARE v_carrera BIGINT UNSIGNED;
+  DECLARE v_equipo BIGINT UNSIGNED;
+  DECLARE v_piloto BIGINT UNSIGNED;
+  DECLARE v_sesion BIGINT UNSIGNED;
   DECLARE CONTINUE HANDLER FOR 1062, 3819 SET rechazado = 1;  -- clave duplicada / CHECK violado
 
   START TRANSACTION;
@@ -77,6 +80,26 @@ BEGIN
   IF rechazado = 1 THEN
     ROLLBACK;
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FALLA: se rechazó una publicación válida';
+  END IF;
+
+  -- 6) Puntos oficiales (migración 004): no se admiten puntos negativos; decimales sí
+  INSERT INTO equipo (liga_id, nombre) VALUES (v_liga, 'Equipo prueba');
+  SET v_equipo = LAST_INSERT_ID();
+  INSERT INTO piloto (equipo_id, nombre, nickname) VALUES (v_equipo, 'Piloto prueba', 'prueba');
+  SET v_piloto = LAST_INSERT_ID();
+  INSERT INTO sesion (carrera_id, tipo, nombre, orden) VALUES (v_carrera, 'CARRERA', 'Carrera', 1);
+  SET v_sesion = LAST_INSERT_ID();
+  SET rechazado = 0;
+  INSERT INTO resultado_sesion (sesion_id, piloto_id, posicion, puntos) VALUES (v_sesion, v_piloto, 1, -1);
+  IF rechazado = 0 THEN
+    ROLLBACK;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FALLA: se aceptaron puntos negativos';
+  END IF;
+  SET rechazado = 0;
+  INSERT INTO resultado_sesion (sesion_id, piloto_id, posicion, puntos) VALUES (v_sesion, v_piloto, 1, 12.5);
+  IF rechazado = 1 THEN
+    ROLLBACK;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FALLA: se rechazaron puntos válidos';
   END IF;
 
   ROLLBACK;  -- no deja datos de prueba

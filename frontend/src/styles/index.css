@@ -1,22 +1,134 @@
+/* RaceManager — identidad visual propia: oscuro, acento rojo, superficies tipo dashboard. */
 :root {
   color-scheme: dark;
-  --rm-bg: #0f0f0f;
+  --rm-bg: #0b0d10;
+  --rm-surface: #14171c;
+  --rm-surface-2: #1b1f26;
+  --rm-border: #262b33;
+  --rm-text: #eef1f5;
+  --rm-muted: #9aa3ae;
   --rm-red: #e10600;
-  --rm-text: #f5f5f5;
+  --rm-red-soft: rgba(225, 6, 0, 0.14);
+  --rm-green: #2fbf71;
+  --rm-amber: #f2b134;
+  --rm-gold: #f5c542;
+  --rm-silver: #c9d1d9;
+  --rm-bronze: #d08a52;
+  --rm-radius: 10px;
+  --rm-font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --rm-font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
   min-height: 100vh;
   background: var(--rm-bg);
   color: var(--rm-text);
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-family: var(--rm-font);
 }
 
-a {
-  color: inherit;
+a { color: inherit; }
+a:hover { color: #fff; }
+
+h1, h2, h3, .rm-display {
+  font-family: var(--rm-font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
+
+/* ---- estructura ---- */
+.rm-header {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(11, 13, 16, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--rm-border);
+}
+.rm-header-inner { display: flex; align-items: center; gap: 1rem; min-height: 60px; }
+.rm-brand { font-family: var(--rm-font-display); font-weight: 800; font-size: 1.5rem; text-decoration: none; letter-spacing: 0.04em; }
+.rm-brand span { color: var(--rm-red); }
+.rm-nav { display: flex; gap: 0.25rem; margin-left: auto; align-items: center; }
+.rm-nav a {
+  padding: 0.45rem 0.75rem; border-radius: 6px; text-decoration: none; color: var(--rm-muted);
+  font-weight: 600; font-family: var(--rm-font-display); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.rm-nav a:hover, .rm-nav a.active { color: #fff; background: var(--rm-surface-2); }
+.rm-nav a.active { box-shadow: inset 0 -2px 0 var(--rm-red); }
+.rm-menu-btn { display: none; margin-left: auto; background: none; border: 1px solid var(--rm-border); color: var(--rm-text); border-radius: 6px; padding: 0.3rem 0.7rem; }
+
+@media (max-width: 767px) {
+  .rm-menu-btn { display: inline-block; }
+  .rm-nav { display: none; position: absolute; top: 60px; left: 0; right: 0; flex-direction: column; align-items: stretch;
+    background: var(--rm-bg); border-bottom: 1px solid var(--rm-border); padding: 0.5rem 1rem 1rem; }
+  .rm-nav.abierto { display: flex; }
+}
+
+.rm-main { padding: 1.5rem 0 3rem; }
+.rm-footer { border-top: 1px solid var(--rm-border); color: var(--rm-muted); font-size: 0.85rem; padding: 1.25rem 0; }
+
+/* ---- superficies ---- */
+.rm-card {
+  background: var(--rm-surface);
+  border: 1px solid var(--rm-border);
+  border-radius: var(--rm-radius);
+  padding: 1.1rem 1.2rem;
+}
+.rm-card-title {
+  font-family: var(--rm-font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 0.95rem; color: var(--rm-muted); margin: 0 0 0.8rem; display: flex; align-items: center; gap: 0.5rem;
+}
+.rm-card-title::before { content: ''; width: 4px; height: 1em; background: var(--rm-red); border-radius: 2px; }
+
+.rm-hero {
+  border-radius: var(--rm-radius);
+  border: 1px solid var(--rm-border);
+  background:
+    linear-gradient(115deg, rgba(225, 6, 0, 0.22) 0%, rgba(11, 13, 16, 0) 55%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 12px, transparent 12px 24px),
+    var(--rm-surface);
+  padding: 2rem 1.5rem;
+}
+.rm-hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 800; margin: 0; line-height: 1; }
+.rm-hero h1 span { color: var(--rm-red); }
+
+.rm-kpi { font-family: var(--rm-font-display); font-weight: 800; font-size: 2rem; line-height: 1; }
+.rm-muted { color: var(--rm-muted); }
+.rm-demo-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; padding: 0.1rem 0.45rem;
+  border: 1px solid var(--rm-amber); color: var(--rm-amber); border-radius: 4px; text-transform: uppercase; vertical-align: middle; }
+
+/* ---- tablas ---- */
+.rm-table { width: 100%; border-collapse: collapse; }
+.rm-table th { font-family: var(--rm-font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem;
+  color: var(--rm-muted); text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--rm-border); white-space: nowrap; }
+.rm-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--rm-border); vertical-align: middle; }
+.rm-table tr:last-child td { border-bottom: none; }
+.rm-table tbody tr:hover { background: var(--rm-surface-2); }
+.rm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.rm-table-scroll { overflow-x: auto; }
+
+.rm-pos { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 6px;
+  font-family: var(--rm-font-display); font-weight: 800; background: var(--rm-surface-2); }
+.rm-pos-1 { background: var(--rm-gold); color: #111; }
+.rm-pos-2 { background: var(--rm-silver); color: #111; }
+.rm-pos-3 { background: var(--rm-bronze); color: #111; }
+
+/* ---- estados ---- */
+.rm-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600; border: 1px solid var(--rm-border); background: var(--rm-surface-2); white-space: nowrap; }
+.rm-badge::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--rm-muted); }
+.rm-badge-ok::before { background: var(--rm-green); }
+.rm-badge-warn::before { background: var(--rm-amber); }
+.rm-badge-off::before { background: var(--rm-red); }
+
+/* ---- formularios y botones ---- */
+.form-control, .form-select { background-color: var(--rm-surface-2); color: var(--rm-text); border-color: var(--rm-border); }
+.form-control:focus, .form-select:focus { background-color: var(--rm-surface-2); color: var(--rm-text);
+  border-color: var(--rm-red); box-shadow: 0 0 0 0.2rem var(--rm-red-soft); }
+.btn-danger { background-color: var(--rm-red); border-color: var(--rm-red); font-weight: 600; }
+.rm-link { color: #fff; text-decoration: none; border-bottom: 1px solid var(--rm-red); }
+.rm-list-link { text-decoration: none; display: block; }
+.rm-list-link:hover .rm-card { border-color: var(--rm-red); }
+
+/* Los hijos de grillas CSS no deben ensancharse por el contenido (tablas en móviles). */
+.d-grid > *, .rm-card, .rm-table-scroll { min-width: 0; }

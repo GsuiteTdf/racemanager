@@ -12,6 +12,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.context.ActiveProfiles;
+
+import com.racemanager.api.publico.PublicoController;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -38,6 +41,8 @@ class EndpointsProtegidosTest {
 	void todoEndpointDeNegocioDeclaraPreAuthorize() {
 		List<String> sinProteccion = mapeos.getHandlerMethods().values().stream()
 			.filter(h -> h.getBeanType().getPackageName().startsWith("com.racemanager"))
+			// La API pública se verifica aparte: solo GET y bajo /api/public.
+			.filter(h -> h.getBeanType() != PublicoController.class)
 			.filter(h -> !EXCEPCIONES.contains(nombre(h)))
 			.filter(h -> !tienePreAuthorize(h))
 			.map(EndpointsProtegidosTest::nombre)
@@ -46,6 +51,18 @@ class EndpointsProtegidosTest {
 		assertThat(sinProteccion)
 			.as("Endpoints sin @PreAuthorize (agregar la regla o justificar la excepción)")
 			.isEmpty();
+	}
+
+	@Test
+	void apiPublicaEsSoloLecturaYEstaBajoApiPublic() {
+		List<String> invalidos = mapeos.getHandlerMethods().entrySet().stream()
+			.filter(e -> e.getValue().getBeanType() == PublicoController.class)
+			.filter(e -> !e.getKey().getMethodsCondition().getMethods().equals(Set.of(RequestMethod.GET))
+				|| e.getKey().getPatternValues().stream().anyMatch(p -> !p.startsWith("/api/public/")))
+			.map(e -> nombre(e.getValue()))
+			.toList();
+
+		assertThat(invalidos).as("Endpoints públicos que no son GET o no están bajo /api/public").isEmpty();
 	}
 
 	private static boolean tienePreAuthorize(HandlerMethod h) {

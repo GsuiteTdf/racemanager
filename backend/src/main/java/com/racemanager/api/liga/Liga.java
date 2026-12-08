@@ -51,6 +51,10 @@ public class Liga {
 		return nombre;
 	}
 
+	public void setDescripcion(String descripcion) {
+		this.descripcion = descripcion;
+	}
+
 	public String getDescripcion() {
 		return descripcion;
 	}

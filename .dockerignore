@@ -1,0 +1,9 @@
+.git
+.github
+frontend
+docs
+**/node_modules
+**/build
+**/.gradle
+**/.env
+**/.env.*

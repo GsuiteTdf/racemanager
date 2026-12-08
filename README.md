@@ -1,165 +1,186 @@
 # RaceManager
 
-Gestión integral de ligas y competencias de simracing (foco inicial: Assetto Corsa).
+Plataforma web para campeonatos de simracing (Assetto Corsa): el **organizador** gestiona la
+competencia y carga y publica los resultados; **pilotos, equipos y visitantes** consultan la
+información pública (campeonato, calendario, posiciones, pilotos, resultados y servidores).
 
-**Trabajo Final** — Diego Alejandro Velardes · Claudio Rodriguez · Gastón Cejas<br>
-**Tutor:** Juan Ignacio Schiavonni
+**Trabajo Final — Tecnicatura Universitaria en Programación (UTN)**
+Integrantes: Diego Alejandro Velardes · Claudio Rodriguez · Gastón Cejas<br>
+Tutor: Juan Ignacio Schiavonni
 
-## Estado real del proyecto
+## Estado actual (MVP v2)
 
 | Área | Estado |
 |---|---|
-| Seguridad (login BCrypt + JWT, roles, aislamiento por liga) | ✅ JWT, BCrypt, roles y pertenencia a ligas verificados en CI v3: **32 pruebas de backend superadas** (run 36270398824); faltan pruebas E2E y endurecimiento para producción |
-| Restricciones MySQL (duplicados, una importación confirmada, publicación auditada) | ✅ Verificadas en MySQL 8 (base nueva y migrada) |
-| Frontend: login conectado a la API y manejo de sesión | ✅ 7 pruebas Vitest, build y `npm audit` OK |
-| Gestión de ligas, pilotos y carreras | ⬜ Solo consulta de ligas; altas pendientes (iteración 2) |
-| Importación JSON nativa Assetto Corsa (servidor dedicado) | 🟨 Parser, validación y previsualización persistente implementados; pendientes mapeo de pilotos, confirmación y prueba con liga real |
-| Revisión, publicación y consulta de resultados | ⬜ Pendiente (la base ya impide publicar sin auditoría) |
+| Seguridad: login BCrypt + JWT, roles, aislamiento por liga | ✅ Verificada en CI (32 pruebas, versión anterior) |
+| Gestión: campeonatos, equipos, pilotos, circuitos, carreras y participantes (CA-03) | 🟦 Implementada; pruebas escritas, **pendientes de ejecutar en CI** |
+| Importador JSON de Assetto Corsa: validación y vista previa | ✅ Verificado en CI (versión anterior) |
+| Revisión: confirmación transaccional, rechazo y publicación | 🟦 Implementada; pruebas escritas, pendientes de CI |
+| API pública: campeonatos, fechas, posiciones, pilotos, ficha, resultados, servidores | 🟦 Implementada; pruebas escritas, pendientes de CI |
+| Estado de servidores | 🟨 Abstracción y degradación segura listas; **falta el adaptador al endpoint real** (sin datos inventados: muestra "Sin datos") |
+| Frontend público y panel del organizador | ✅ 20 pruebas Vitest, build y `npm audit` OK |
+| Esquema, migraciones 002-004 y datos DEMO | ✅ Verificados en MySQL 8.0 |
+| OpenAPI / Swagger UI | 🟦 Configurada (`/swagger-ui.html`), pendiente de CI |
+| Despliegue (Railway + MySQL + Vercel) | ⏳ Configuración lista; requiere autorizar las cuentas ([guía](docs/despliegue/despliegue.md)) |
 
-**El MVP todavía no está terminado:** el circuito carrera → importación → publicación → consulta no está
-implementado. Detalle en la [auditoría y trazabilidad](docs/auditoria/diagnostico-y-trazabilidad-2026-09-26.md),
-el [alcance del MVP](docs/mvp/alcance-mvp.md) y los [criterios de aceptación](docs/mvp/criterios-aceptacion.md).
+Estados: ✅ verificado · 🟦 implementado, pendiente de pruebas en CI · 🟨 parcial · ⏳ pendiente.
 
----
+> El entorno donde se desarrolló esta versión no tenía acceso a Maven Central: el backend se valida
+> en GitHub Actions al abrir el Pull Request. Limitaciones conocidas al final de este documento.
 
-## Descripción
+## Flujo del MVP
 
-Plataforma web para centralizar ligas, pilotos, circuitos y carreras. El Manager/Organizador carga
-los resultados oficiales a partir de los archivos de Assetto Corsa, los revisa y los publica;
-equipos y pilotos consultan los resultados publicados.
+```text
+Organizador: login → campeonato → equipos y pilotos → carrera (circuito y fecha) → participantes
+          → carga del JSON del servidor de Assetto Corsa → vista previa y validaciones
+          → revisión: asociar cada CarId con un piloto, posición y puntos oficiales
+          → confirmar (transaccional)  ─┐
+          → o rechazar                  │ carrera CARGADA (no pública)
+                                        ▼
+          → publicar (registra quién y cuándo) → carrera PUBLICADA
+Público:  inicio · campeonato (posiciones + calendario) · resultados · pilotos · servidores
+```
+
+- **Identidad de pilotos:** `CarId` solo vale dentro de cada archivo; la asociación con `piloto_id`
+  es explícita. El frontend puede *sugerir* por coincidencia exacta de nombre, pero el organizador decide.
+- **Puntos:** no hay un reglamento aprobado. El organizador asigna los **puntos oficiales** de cada
+  resultado al confirmar (`resultado_sesion.puntos`); la tabla general los suma.
+- **Lo público solo usa carreras `PUBLICADA`.** Las fechas `CARGADA` aparecen "En revisión" y sin resultados.
 
 ## Arquitectura
 
 ```text
-Frontend (React + Vite)  ──HTTP/REST + JWT──►  API (Spring Boot)  ──►  MySQL 8
-                                                   ▲
-                               Archivos de resultados de Assetto Corsa (carga del Manager)
+React + Vite (Vercel) ──HTTPS/JSON──► Spring Boot 4 API (Railway) ──► MySQL 8 (Railway)
+     /api/public/** (sin login)            │  JWT + @PreAuthorize + @ligaAccess
+     /api/** (JWT)                         └─ EstadoServidorProvider → servidor AC (pendiente)
 ```
 
-Detalle: [`docs/arquitectura/modulos.md`](docs/arquitectura/modulos.md)
+| Capa | Tecnologías |
+|---|---|
+| Backend | Java 21, Spring Boot 4.0, Spring Security, Spring Data JPA, jjwt, springdoc-openapi 3.0, Gradle |
+| Frontend | React 19, TypeScript, Vite, React Router, Axios, Bootstrap 5 (tema propio) |
+| Base de datos | MySQL 8.0.16+ (esquema en `database/schema.sql`) |
+| CI | GitHub Actions: backend, esquema MySQL + migraciones + DEMO, frontend |
 
-## Tecnologías y versiones
+Módulos y responsabilidades: [`docs/arquitectura/modulos.md`](docs/arquitectura/modulos.md).
 
-| Capa | Stack | Versión requerida |
-|---|---|---|
-| Backend | Java, Spring Boot 4, Spring Security, Spring Data JPA, JWT (jjwt), Gradle | **JDK 21** |
-| Frontend | React 19, TypeScript, Vite, React Router, Axios, Bootstrap | **Node 20+** |
-| Base de datos | MySQL | **8.0.16+** |
-
-**Herramientas de desarrollo:** Git / GitHub · IntelliJ IDEA · Visual Studio Code · MySQL Workbench · Postman
-
-## Puesta en marcha
+## Instalación local
 
 ### 1. Base de datos
 
 ```bash
 mysql -u root -p < database/schema.sql
-mysql -u root -p < database/datos-desarrollo.sql   # opcional: usuarios y ligas de prueba
+mysql -u root -p < database/demo/datos-demo.sql      # opcional: campeonato DEMO ficticio
+mysql -u root -p < database/datos-desarrollo.sql     # opcional: usuarios de desarrollo
 ```
 
-Crear un usuario de aplicación (no usar `root`): ver [`database/README.md`](database/README.md).
+Bases creadas con versiones anteriores: aplicar en orden `database/migraciones/002…004`.
 
 ### 2. Backend
 
-Definir las variables de entorno (referencia: [`backend/.env.example`](backend/.env.example)).
-Spring Boot **no** lee archivos `.env`: configurarlas en IntelliJ (*Run Configuration → Environment
-variables*) o en la terminal.
+Variables de entorno (Spring Boot **no** lee archivos `.env`):
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `DB_URL` | no | JDBC de MySQL (por defecto `jdbc:mysql://localhost:3306/racemanager?serverTimezone=UTC`) |
+| `DB_USER` / `DB_PASSWORD` | sí | Usuario de aplicación (no `root`) |
+| `JWT_SECRET` | **sí** | ≥ 32 caracteres aleatorios; sin él la API no arranca |
+| `JWT_EXPIRACION_MINUTOS` | no | Vigencia del token (60) |
+| `CORS_ORIGENES` | no | Orígenes permitidos, separados por coma (`http://localhost:5173`) |
+| `PORT` | no | Puerto HTTP (8080) |
+| `ZONA_HORARIA` | no | Zona de la competencia (`America/Argentina/Buenos_Aires`). La base guarda UTC; fechas de carrera y auditoría se muestran en esta zona |
+| `RACEMANAGER_ADMIN_EMAIL` / `RACEMANAGER_ADMIN_PASSWORD` | no | Crean el primer ADMIN si no existe (contraseña 12-72 caracteres) |
+| `DB_INICIALIZAR` / `DB_CARGAR_DEMO` | no | `true`: crea el esquema en una base vacía / carga DEMO si falta (no destructivo) |
+| `SERVIDORES_PROVEEDOR` + `RACEMANAGER_SERVIDORES_LISTA_0_ID`, `_NOMBRE`, `_URL_LIVE_TIMING` | no | Servidores a mostrar (ver [estado de servidores](docs/servidores/estado-servidores.md)) |
 
 ```powershell
-# Windows PowerShell
-$env:DB_USER="racemanager"; $env:DB_PASSWORD="<clave-local>"
-$env:JWT_SECRET="<al menos 32 caracteres aleatorios>"
-cd backend
-.\gradlew.bat bootRun
+$env:DB_USER="racemanager"; $env:DB_PASSWORD="<clave-local>"; $env:JWT_SECRET="<48+ caracteres aleatorios>"
+$env:RACEMANAGER_ADMIN_EMAIL="admin@local.test"; $env:RACEMANAGER_ADMIN_PASSWORD="<clave-de-12+>"
+cd backend; .\gradlew.bat bootRun
 ```
 
-```bash
-# Linux / macOS
-export DB_USER=racemanager DB_PASSWORD='<clave-local>' JWT_SECRET='<al menos 32 caracteres aleatorios>'
-cd backend && ./gradlew bootRun
-```
-
-Si falta `JWT_SECRET` (o tiene menos de 32 caracteres) la API no arranca, a propósito.
-
-Pruebas automáticas (usan H2 en memoria, no necesitan MySQL; si falta el JDK 21, Gradle lo descarga):
-
-```bash
-cd backend && ./gradlew test          # Windows: .\gradlew.bat test
-```
-
-Prueba de las restricciones de la base (solo sobre una base de prueba):
-
-```bash
-mysql -u root -p < database/pruebas/verificar-restricciones.sql
-```
+API: `http://localhost:8080` · Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 ### 3. Frontend
 
 ```bash
 cd frontend
-npm install
-npm run dev
+npm ci
+npm run dev        # http://localhost:5173 (proxy /api → :8080)
 ```
 
-App: `http://localhost:5173` (el proxy de Vite redirige `/api` al backend en `:8080`).
+## Pruebas
 
-Pruebas del frontend: `npm test`.
+```powershell
+cd backend;  .\gradlew.bat test                 # H2 en memoria: seguridad, CA-03, importación, flujo integral
+cd frontend; npm ci; npm test; npm run build
+mysql -u root -p < database/pruebas/verificar-restricciones.sql   # solo en una base de prueba
+```
 
-## Endpoints disponibles
+La prueba integral `FlujoMvpIntegracionTest` recorre: login → campeonato → pilotos → carrera →
+participantes → JSON → vista previa → confirmación → publicación → resultados públicos, posiciones y ficha.
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| GET | `/api/health` | Público | Estado del servicio |
-| POST | `/api/auth/login` | Público | Devuelve un JWT |
-| GET | `/api/auth/me` | Autenticado | Identidad del token |
-| GET | `/api/ligas` | ADMIN, MANAGER | ADMIN: todas; MANAGER: solo las propias |
-| GET | `/api/ligas/{ligaId}` | ADMIN o Manager de esa liga | Detalle de la liga |\n| POST | `/api/ligas/{ligaId}/carreras/{carreraId}/importaciones` | ADMIN o Manager de esa liga | Subir JSON nativo AC; genera vista previa PROCESADA |\n| GET | `/api/ligas/{ligaId}/carreras/{carreraId}/importaciones/{importacionId}` | ADMIN o Manager de esa liga | Recuperar vista previa de carga |
+## API
 
-Todo lo demás requiere autenticación o está denegado por defecto. Ver [`docs/seguridad/seguridad.md`](docs/seguridad/seguridad.md).
+Documentación interactiva en `/swagger-ui.html` (JSON en `/v3/api-docs`). Resumen:
 
-## Roadmap
-
-| Etapa | Descripción | Estado |
+| Método | Ruta | Acceso |
 |---|---|---|
-| 1 | Análisis y diseño | 🟡 En curso: MVP delimitado; faltan relevamiento y muestras reales |
-| 2 | Desarrollo Backend | 🟡 Seguridad y consulta de ligas implementadas |
-| 3 | Desarrollo Frontend | 🟡 Login conectado a la API |
-| 4 | Procesamiento de datos de Assetto Corsa | 🟡 Importador JSON nativo: lectura y staging implementados; faltan confirmación y publicación |
-| 5 | Estadísticas y análisis | ⚪ Fuera del MVP, salvo historial básico |
-| 6 | Pruebas y despliegue | 🟡 CI configurado; despliegue pendiente |
+| GET | `/api/health` | Público |
+| POST | `/api/auth/login` · GET `/api/auth/me` | Público · autenticado |
+| GET/POST | `/api/ligas` | ADMIN / MANAGER (cada Manager ve las suyas) |
+| GET/POST | `/api/ligas/{ligaId}/equipos` · `/pilotos` | ADMIN o Manager de la liga |
+| GET/POST | `/api/circuitos` | ADMIN / MANAGER |
+| GET/POST | `/api/ligas/{ligaId}/carreras` · GET `/{carreraId}` | ADMIN o Manager de la liga |
+| PUT | `/api/ligas/{ligaId}/carreras/{carreraId}/participantes` | ídem (solo PROGRAMADA) |
+| POST | `…/carreras/{carreraId}/importaciones` (multipart `archivo`) · GET `…/{importacionId}` | ídem |
+| POST | `…/importaciones/{importacionId}/confirmar` · `…/rechazar` | ídem |
+| POST | `…/carreras/{carreraId}/publicar` | ídem (CARGADA + una CONFIRMADA) |
+| GET | `/api/public/campeonatos` · `/{id}` · `/{id}/fechas` · `/{id}/posiciones` | Público |
+| GET | `/api/public/pilotos?campeonatoId=` · `/api/public/pilotos/{id}` | Público |
+| GET | `/api/public/carreras/{id}/resultados` · `/api/public/servidores` | Público |
 
-Plan detallado por iteraciones: [`docs/mvp/alcance-mvp.md`](docs/mvp/alcance-mvp.md#6-plan-incremental).
+Detalle del importador: [`docs/importacion/importador-ac-servidor.md`](docs/importacion/importador-ac-servidor.md).
 
-## Estructura del repositorio
+## Despliegue
 
-```text
-racemanager/
-├── backend/           # API Spring Boot (paquetes por módulo de dominio)
-├── frontend/          # App React + Vite (módulos de UI)
-├── database/          # schema.sql, migraciones y datos de desarrollo
-├── docs/              # propuesta, MVP, seguridad, auditoría, integración, arquitectura, modelo de datos
-├── .github/           # CI y plantilla de Pull Request
-└── CONTRIBUTING.md    # flujo de trabajo con branches y Pull Requests
-```
+Frontend en **Vercel** (`frontend/`, `npm run build`, `dist`, `VITE_API_URL=https://<backend>/api`,
+rewrites SPA en `frontend/vercel.json`); backend + MySQL en **Railway** (`railway.json` →
+`backend/Dockerfile`, healthcheck `/api/health`). Paso a paso y verificación:
+[`docs/despliegue/despliegue.md`](docs/despliegue/despliegue.md).
+
+| Componente | URL |
+|---|---|
+| Frontend | _pendiente de despliegue_ |
+| Backend | _pendiente de despliegue_ |
+
+## Limitaciones conocidas
+
+- **Estado de servidores:** el endpoint real del servidor de Assetto Corsa todavía no está
+  documentado por el equipo; el sistema muestra "Sin datos" (nunca datos ficticios en producción).
+- **Puntos:** se cargan a mano por resultado; no hay reglamento automático (decisión pendiente del equipo).
+- Una importación confirmada no se puede revertir desde la interfaz (corrección = soporte manual).
+- Una importación genera una única sesión por carrera (la que contiene el archivo).
+- Sin límite de intentos de login ni revocación de tokens (vigencia corta: 60 min).
+- Las fechas y horas se muestran tal como las carga el organizador (hora local de la liga).
 
 ## Documentación
 
 | Documento | Ruta |
 |---|---|
-| Propuesta | [`docs/propuesta/propuesta-proyecto.md`](docs/propuesta/propuesta-proyecto.md) |
-| Alcance del MVP | [`docs/mvp/alcance-mvp.md`](docs/mvp/alcance-mvp.md) |
-| Criterios de aceptación y definición de terminado | [`docs/mvp/criterios-aceptacion.md`](docs/mvp/criterios-aceptacion.md) |
-| Seguridad | [`docs/seguridad/seguridad.md`](docs/seguridad/seguridad.md) |
-| **Auditoría: diagnóstico, correcciones y matriz de trazabilidad** | [`docs/auditoria/diagnostico-y-trazabilidad-2026-09-26.md`](docs/auditoria/diagnostico-y-trazabilidad-2026-09-26.md) |
-| Evidencias de pruebas ejecutadas | [`docs/auditoria/evidencias/`](docs/auditoria/evidencias/) |
-| Documentos históricos de la 1ra entrega | [`docs/auditoria/historico/`](docs/auditoria/historico/) |
-| **Guía de integración** (remotos, branches, PR) | [`docs/integracion/guia-integracion.md`](docs/integracion/guia-integracion.md) |
-| Relevamiento de archivos Assetto Corsa | [`docs/importacion/relevamiento-archivos.md`](docs/importacion/relevamiento-archivos.md) |\n| Importador V1 — API, validaciones y segunda modalidad | [`docs/importacion/importador-ac-servidor.md`](docs/importacion/importador-ac-servidor.md) |
+| Alcance y decisiones del MVP | [`docs/mvp/alcance-mvp.md`](docs/mvp/alcance-mvp.md) |
+| Criterios de aceptación | [`docs/mvp/criterios-aceptacion.md`](docs/mvp/criterios-aceptacion.md) |
 | Arquitectura y módulos | [`docs/arquitectura/modulos.md`](docs/arquitectura/modulos.md) |
 | Modelo de datos | [`docs/db/modelo-datos.md`](docs/db/modelo-datos.md) |
-| Cómo contribuir | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Importador de Assetto Corsa | [`docs/importacion/importador-ac-servidor.md`](docs/importacion/importador-ac-servidor.md) |
+| Estado de servidores | [`docs/servidores/estado-servidores.md`](docs/servidores/estado-servidores.md) |
+| Despliegue | [`docs/despliegue/despliegue.md`](docs/despliegue/despliegue.md) |
+| Seguridad | [`docs/seguridad/seguridad.md`](docs/seguridad/seguridad.md) |
+| Auditoría y trazabilidad | [`docs/auditoria/diagnostico-y-trazabilidad-2026-09-26.md`](docs/auditoria/diagnostico-y-trazabilidad-2026-09-26.md) |
+| Propuesta original | [`docs/propuesta/propuesta-proyecto.md`](docs/propuesta/propuesta-proyecto.md) |
+| Guía de integración y contribución | [`docs/integracion/guia-integracion.md`](docs/integracion/guia-integracion.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ## Repositorios
 
 - Equipo: https://github.com/ClauRodriguez/racemanager
-- Fork de trabajo (Gastón): https://github.com/GsuiteTdf/racemanager — ver la [guía de integración](docs/integracion/guia-integracion.md).
+- Fork de Gastón: https://github.com/GsuiteTdf/racemanager

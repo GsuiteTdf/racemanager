@@ -11,7 +11,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Mapeo mínimo de carrera: solamente los campos requeridos por la carga de resultados. */
+/**
+ * Carrera o fecha del calendario (tabla {@code carrera}).
+ * Flujo: PROGRAMADA → (importación confirmada) CARGADA → (publicación) PUBLICADA.
+ */
 @Entity
 @Table(name = "carrera")
 public class Carrera {
@@ -30,6 +33,12 @@ public class Carrera {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Estado estado = Estado.PROGRAMADA;
+    @Column(columnDefinition = "TEXT")
+    private String notas;
+    @Column(name = "publicada_en")
+    private LocalDateTime publicadaEn;
+    @Column(name = "publicada_por")
+    private Long publicadaPor;
 
     protected Carrera() { }
 
@@ -40,8 +49,22 @@ public class Carrera {
         this.fechaHora = fechaHora;
     }
 
+    /** Registra la publicación: requisito de la restricción ck_carrera_publicacion. */
+    public void publicar(Long usuarioId, LocalDateTime momento) {
+        this.estado = Estado.PUBLICADA;
+        this.publicadaPor = usuarioId;
+        this.publicadaEn = momento;
+    }
+
     public Long getId() { return id; }
     public Long getLigaId() { return ligaId; }
+    public Long getCircuitoId() { return circuitoId; }
+    public String getNombre() { return nombre; }
+    public LocalDateTime getFechaHora() { return fechaHora; }
     public Estado getEstado() { return estado; }
     public void setEstado(Estado estado) { this.estado = estado; }
+    public String getNotas() { return notas; }
+    public void setNotas(String notas) { this.notas = notas; }
+    public LocalDateTime getPublicadaEn() { return publicadaEn; }
+    public Long getPublicadaPor() { return publicadaPor; }
 }

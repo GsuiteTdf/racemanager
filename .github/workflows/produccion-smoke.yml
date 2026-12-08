@@ -1,0 +1,37 @@
+name: Smoke test de producción
+
+# Ejecución manual (Actions > Smoke test de producción > Run workflow) después de desplegar.
+on:
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: 'URL base del backend (sin /api), p. ej. https://racemanager-api.up.railway.app'
+        required: true
+      frontend_url:
+        description: 'URL del frontend, p. ej. https://racemanager.vercel.app'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      BACKEND: ${{ inputs.backend_url }}
+      FRONTEND: ${{ inputs.frontend_url }}
+    steps:
+      - name: Healthcheck del backend
+        run: curl -fsS "$BACKEND/api/health" | tee /dev/stderr | grep -q '"UP"'
+      - name: API pública responde
+        run: |
+          curl -fsS "$BACKEND/api/public/campeonatos" | tee /dev/stderr | head -c 2000
+          curl -fsS "$BACKEND/api/public/servidores" > /dev/null
+      - name: Endpoints de administración protegidos
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' "$BACKEND/api/ligas")" = "401"
+      - name: Frontend y rutas directas de la SPA (sin 404)
+        run: |
+          for ruta in / /campeonatos /pilotos /servidores /login /pilotos/1 /campeonatos/1; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' "$FRONTEND$ruta")
+            echo "$ruta -> $codigo"; test "$codigo" = "200"
+          done

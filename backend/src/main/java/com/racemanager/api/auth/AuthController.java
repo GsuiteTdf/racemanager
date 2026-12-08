@@ -1,5 +1,7 @@
 package com.racemanager.api.auth;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +17,7 @@ import com.racemanager.api.auth.dto.LoginResponse;
 
 import jakarta.validation.Valid;
 
+@Tag(name = "Autenticación")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

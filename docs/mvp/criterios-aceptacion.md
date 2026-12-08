@@ -9,14 +9,14 @@ Alcance y flujo: [`alcance-mvp.md`](alcance-mvp.md).
 
 | ID | Criterio | Evidencia | Estado |
 |---|---|---|---|
-| CA-01 | Autenticación y protección de endpoints | `SeguridadIntegracionTest`, `JwtServiceTest`, `EndpointsProtegidosTest` | ✅ Verificado: CI v3 (`36270398824`), 32 pruebas con H2; prueba E2E pendiente |
-| CA-02 | Aislamiento entre ligas | `SeguridadIntegracionTest`, `LigaAccessGuardTest` | ✅ Verificado en CI para endpoints de consulta existentes; extender a cualquier endpoint nuevo |
-| CA-03 | Persistencia de carrera y participantes | Prueba de integración con MySQL | ⬜ Pendiente (iteración 2) |
-| CA-04 | Importación de un archivo real | Prueba con archivo anonimizado | 🟨 Parser nativo, API y previsualización implementados con fixture sintética; prueba con archivo reciente y confirmación pendientes |
-| CA-05 | Rechazo de archivos inválidos, excesivos o repetidos | Pruebas negativas | 🟨 Validación JSON, tamaño, integridad y duplicados en backend; restricciones MySQL existentes; pendientes casos reales y confirmación |
-| CA-06 | Revisión y publicación controladas | Pruebas de roles y estados | 🟨 `CHECK` de publicación auditada **verificado en MySQL**; servicios y filtro de consultas pendientes |
-| CA-07 | Resultados publicados fieles al archivo | Comparación contra muestra de referencia | ⬜ Pendiente |
-| CA-08 | Instalación reproducible y API documentada | Instalación desde README en una PC limpia | 🟨 README y CI listos; falta OpenAPI y prueba en PC limpia |
+| CA-01 | Autenticación y protección de endpoints | `SeguridadIntegracionTest`, `JwtServiceTest`, `EndpointsProtegidosTest` | ✅ Verificado en CI v3 (`36270398824`); ampliado: la API pública solo admite GET (pendiente de CI) |
+| CA-02 | Aislamiento entre ligas | `SeguridadIntegracionTest`, `LigaAccessGuardTest`, `FlujoMvpIntegracionTest` | ✅ Verificado en CI para consultas; 🟦 extendido a equipos, pilotos, carreras, participantes, importaciones y publicación (pendiente de CI) |
+| CA-03 | Persistencia de carrera y participantes | `FlujoMvpIntegracionTest` (H2) + esquema MySQL en CI | 🟦 Implementado: alta de campeonato, equipos, pilotos, circuitos, carreras y participantes; pendiente de CI |
+| CA-04 | Importación de un archivo real | `ImportacionCarreraIntegracionTest`, `AcServerJsonParserTest`, muestra histórica anonimizada | 🟨 Parser y vista previa verificados en CI; falta un archivo **reciente** de una liga real |
+| CA-05 | Rechazo de archivos inválidos, excesivos o repetidos | Pruebas negativas + `verificar-restricciones.sql` | ✅ Validaciones y duplicados verificados en CI y MySQL; 🟦 confirmación inválida sin escritura parcial (pendiente de CI) |
+| CA-06 | Revisión y publicación controladas | `FlujoMvpIntegracionTest` | 🟦 Confirmar/rechazar/publicar con reglas de estado; consultas públicas solo de PUBLICADA (pendiente de CI) |
+| CA-07 | Resultados publicados fieles al archivo | `FlujoMvpIntegracionTest` (posición, mejor vuelta y vueltas de la muestra) | 🟦 Verificado con la muestra sintética (pendiente de CI); falta archivo real |
+| CA-08 | Instalación reproducible y API documentada | README, OpenAPI (`/swagger-ui.html`), datos DEMO, guía de despliegue | 🟦 Listo para verificar en una PC limpia y en el despliegue |
 
 Estados: ✅ corregido y verificado · 🟦 implementado, pendiente de pruebas · 🟨 parcial · ⬜ pendiente.
 Evidencia de ejecución: [`../auditoria/evidencias/`](../auditoria/evidencias/).

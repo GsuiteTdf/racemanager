@@ -224,11 +224,15 @@ CREATE TABLE resultado_sesion (
   vueltas_completadas SMALLINT UNSIGNED NULL,
   tiempo_total_ms  INT UNSIGNED NULL,
   mejor_vuelta_ms  INT UNSIGNED NULL,
+  -- Puntos oficiales asignados por el organizador al confirmar la importación.
+  -- No se calculan con un reglamento fijo: la tabla de posiciones suma estos valores.
+  puntos           DECIMAL(6,2) NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_resultado_sesion_piloto (sesion_id, piloto_id),
   KEY ix_resultado_piloto (piloto_id),
   CONSTRAINT fk_resultado_sesion FOREIGN KEY (sesion_id) REFERENCES sesion (id),
-  CONSTRAINT fk_resultado_piloto FOREIGN KEY (piloto_id) REFERENCES piloto (id)
+  CONSTRAINT fk_resultado_piloto FOREIGN KEY (piloto_id) REFERENCES piloto (id),
+  CONSTRAINT ck_resultado_puntos CHECK (puntos IS NULL OR puntos >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE vuelta (

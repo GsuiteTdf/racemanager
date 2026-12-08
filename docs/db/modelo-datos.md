@@ -253,6 +253,22 @@ Para corregir resultados ya confirmados se rechaza la importación vigente y se 
 (la carrera vuelve a `CARGADA` si estaba publicada). El mismo archivo en **otra** carrera se
 detecta en la aplicación comparando `hash_sha256` y se informa como advertencia.
 
+## Puntos oficiales (migración 004)
+
+`resultado_sesion.puntos DECIMAL(6,2) NULL` con `CHECK (puntos >= 0)`. Como no existe un reglamento
+de puntos aprobado, el organizador asigna los puntos de cada resultado al confirmar la importación.
+La tabla general del campeonato suma esos puntos **solo de carreras `PUBLICADA`**; desempata por
+victorias, podios y nickname. Así no se fija en el código un sistema (F1 u otro).
+
+| Migración | Cambio |
+|---|---|
+| `002_importacion_y_publicacion.sql` | Hash de archivo, estados de revisión, publicación auditada |
+| `003_detalle_importacion.sql` | `importacion_carrera.detalle_json` (vista previa) |
+| `004_mvp_campeonato_publico.sql` | `resultado_sesion.puntos` |
+
+Datos de demostración ficticios: `database/demo/datos-demo.sql` (generado por
+`generar_datos_demo.py`).
+
 ## Decisiones pendientes del modelo
 
 - **Piloto sin equipo o con cambio de equipo entre temporadas:** hoy `piloto.equipo_id` es obligatorio.

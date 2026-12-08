@@ -3,6 +3,8 @@ package com.racemanager.api.importacion;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Locale;
 
@@ -31,20 +33,24 @@ public class ImportacionCarreraService {
     private final ImportacionCarreraRepository importaciones;
     private final AcServerJsonParser parser;
     private final JsonMapper mapper;
+    private final Clock reloj;
 
     public ImportacionCarreraService(CarreraRepository carreras,
-            ImportacionCarreraRepository importaciones, AcServerJsonParser parser, JsonMapper mapper) {
+            ImportacionCarreraRepository importaciones, AcServerJsonParser parser, JsonMapper mapper,
+            Clock reloj) {
         this.carreras = carreras;
         this.importaciones = importaciones;
         this.parser = parser;
         this.mapper = mapper;
+        this.reloj = reloj;
     }
 
     @Transactional
     public ImportacionVista cargar(Long ligaId, Long carreraId, Long usuarioId, MultipartFile archivo) {
         Carrera carrera = validarCarrera(ligaId, carreraId);
-        if (carrera.getEstado() == Carrera.Estado.PUBLICADA ||
-                carrera.getEstado() == Carrera.Estado.CANCELADA) {
+        // Solo se cargan archivos mientras la carrera espera resultados: una carrera CARGADA ya
+        // tiene una importación confirmada y una PUBLICADA o CANCELADA no admite cambios.
+        if (carrera.getEstado() != Carrera.Estado.PROGRAMADA) {
             throw new ImportacionNoPermitidaException("La carrera no admite nuevas importaciones en su estado actual");
         }
         if (archivo == null || archivo.isEmpty()) {
@@ -70,7 +76,7 @@ public class ImportacionCarreraService {
         ResultadoParseado resultado = parser.parsear(contenido);
         String detalle = mapper.writeValueAsString(resultado);
         ImportacionCarrera entidad = new ImportacionCarrera(carreraId, usuarioId, nombre,
-            sha, contenido.length, detalle);
+            sha, contenido.length, detalle, LocalDateTime.now(reloj));
         try {
             entidad = importaciones.saveAndFlush(entidad);
         } catch (DataIntegrityViolationException ex) {
